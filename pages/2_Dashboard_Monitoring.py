@@ -1,6 +1,6 @@
 # pyright: basic
 """
-pages/2_Tentang_Proyek.py
+pages/2_Dashboard_Monitoring.py
 Dashboard Monitoring Ulasan Pengguna Aplikasi TJ + dokumentasi penelitian.
 """
 
