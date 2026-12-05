@@ -4,10 +4,12 @@ Halaman analisis sentimen
 
 """
 
+from typing import List, Optional, TypedDict
+
 import streamlit as st
 
-from utils.model import predict_sentiment
-from utils.preprocessing import preprocess_for_bert
+from utils.model import HasilPrediksi, predict_sentiment
+from utils.preprocessing import HasilPreprocessing, preprocess_for_bert
 from utils.theme_classifier import kategori_keluhan
 from utils.ui import (
     keyword_chips,
@@ -27,20 +29,30 @@ st.set_page_config(
 load_css()
 
 CONTOH_POSITIF = (
-    "Aplikasi ini sangat membantu untuk cek jadwal dan rute bus TransJakarta. "
-    "Tampilannya juga mudah dipahami dan informasinya akurat."
+    "Yuk terus dipertahankan! Aplikasi ini ngebantu banget buat cek jadwal "
+    "dan rute TransJakarta. Informasinya akurat dan gampang dipakai."
 )
+
 CONTOH_NEGATIF = (
-    "Setelah update terakhir aplikasi ini jadi sering error dan susah login. "
-    "Tolong segera diperbaiki."
+    "Aduh, habis update malah lemot dan sering error. "
+    "Gas diperbaiki dong, jadi susah dipakai."
 )
+
+class HasilAnalisis(TypedDict):
+    """Bentuk data hasil analisis yang disimpan di session_state."""
+
+    preprocessing: HasilPreprocessing
+    prediksi: HasilPrediksi
+    kategori: Optional[str]
+    keywords: List[str]
+    rating: Optional[int]
 
 
 def _isi_contoh(teks: str) -> None:
     st.session_state.ulasan_input = teks
 
 
-def _label_dari_rating(rating_1_5: int):
+def _label_dari_rating(rating_1_5: int) -> Optional[str]:
     if rating_1_5 < 3:
         return "negatif"
     if rating_1_5 > 3:
@@ -104,21 +116,23 @@ if analisis_diklik:
             hasil_pre = preprocess_for_bert(teks)
             hasil_prediksi = predict_sentiment(hasil_pre["normalisasi"])
 
-            kategori, kw_cocok = None, []
+            kategori: Optional[str] = None
+            kw_cocok: List[str] = []
             if hasil_prediksi["label"] == "negatif":
                 kategori, kw_cocok = kategori_keluhan(hasil_pre["normalisasi"])
 
-        st.session_state.hasil_analisis = {
+        hasil_baru: HasilAnalisis = {
             "preprocessing": hasil_pre,
             "prediksi": hasil_prediksi,
             "kategori": kategori,
             "keywords": kw_cocok,
             "rating": rating_terpilih,
         }
+        st.session_state["hasil_analisis"] = hasil_baru
 
 # Hasil Analisis
 if "hasil_analisis" in st.session_state:
-    hasil = st.session_state.hasil_analisis
+    hasil: HasilAnalisis = st.session_state["hasil_analisis"]
     prediksi = hasil["prediksi"]
 
     with st.container(border=True):
@@ -150,8 +164,9 @@ if "hasil_analisis" in st.session_state:
                 </p>
             """)
         else:
-            if hasil["kategori"] != "Lainnya":
-                theme_chip(hasil["kategori"])
+            kategori_tema = hasil["kategori"]
+            if kategori_tema and kategori_tema != "Lainnya":
+                theme_chip(kategori_tema)
 
             if hasil["keywords"]:
                 keyword_chips(hasil["keywords"])
