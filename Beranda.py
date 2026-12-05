@@ -16,11 +16,11 @@ load_css()
 
 # Data ringkasan
 STATS = {
-    "akurasi": "98,20%",
-    "f1_macro": "96,57%",
+    "akurasi": "96,65%",
+    "f1_macro": "93,96%",
     "jumlah_ulasan": "1.938",
     "tema_terbanyak": "Bug & Update Sistem",
-    "tema_terbanyak_persen": "31,56% ulasan negatif",
+    "tema_terbanyak_persen": "31,23% ulasan negatif",
 }
 
 # Hero
