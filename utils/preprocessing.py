@@ -2,9 +2,13 @@
 utils/preprocessing.py
 Fungsi preprocessing teks untuk model IndoBERT.
 
+Urutan tahap SAMA dengan jalur IndoBERT pada notebook penelitian:
+case folding -> noise removal -> normalisasi kata tidak baku.
 """
 
+import re
 from pathlib import Path
+from typing import Dict, TypedDict
 
 import pandas as pd
 import streamlit as st
@@ -52,11 +56,20 @@ CUSTOM_DICT = {
 }
 
 
+class HasilPreprocessing(TypedDict):
+    """Bentuk hasil preprocessing untuk IndoBERT."""
+
+    raw: str
+    case_folding: str
+    noise_removal: str
+    normalisasi: str
+
+
 @st.cache_data(show_spinner=False)
-def load_kamus_dict() -> dict:
+def load_kamus_dict() -> Dict[str, str]:
     """Memuat kamus normalisasi."""
-    kamus = pd.read_excel(KAMUS_PATH)
-    kamus_dict = dict(zip(kamus["tidak_baku"], kamus["kata_baku"]))
+    kamus: pd.DataFrame = pd.read_excel(KAMUS_PATH)  # pyright: ignore[reportUnknownMemberType]
+    kamus_dict: Dict[str, str] = dict(zip(kamus["tidak_baku"], kamus["kata_baku"]))
     kamus_dict.update(CUSTOM_DICT)
     return kamus_dict
 
@@ -66,19 +79,30 @@ def case_folding(text: str) -> str:
     return str(text).lower()
 
 
-def normalize_text(text: str, kamus_dict: dict) -> str:
+def noise_removal(text: str) -> str:
+    """Membuang mention, hashtag, URL, serta karakter selain huruf (angka, tanda baca,
+    simbol, emoji), lalu merapikan spasi. Sama dengan tahap noise removal pada notebook."""
+    text = re.sub(r"(@[A-Za-z0-9_]+)|(#\w+)|(\w+:\/\/\S+)", " ", text)
+    text = re.sub(r"[^a-zA-Z\s]", " ", text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
+
+
+def normalize_text(text: str, kamus_dict: Dict[str, str]) -> str:
     """Menormalkan kata berdasarkan kamus."""
     words = text.split()
     return " ".join(kamus_dict.get(w, w) for w in words)
 
 
-def preprocess_for_bert(raw_text: str) -> dict:
+def preprocess_for_bert(raw_text: str) -> HasilPreprocessing:
     """Menjalankan preprocessing untuk IndoBERT."""
     kamus_dict = load_kamus_dict()
     folded = case_folding(raw_text)
-    normalized = normalize_text(folded, kamus_dict)
+    cleaned = noise_removal(folded)
+    normalized = normalize_text(cleaned, kamus_dict)
     return {
         "raw": raw_text,
         "case_folding": folded,
+        "noise_removal": cleaned,
         "normalisasi": normalized,
     }
