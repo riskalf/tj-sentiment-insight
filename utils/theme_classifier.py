@@ -1,7 +1,12 @@
 import re
-from typing import Dict, List, Tuple
+from typing import Dict, List, Literal, Tuple, Union, overload
 
-# Daftar keyword tiap kategori
+# Daftar keyword tiap kategori.
+# DISELARASKAN dengan fungsi `kategori_keluhan` pada notebook "[8] TJ.ipynb" (sel
+# "Pengelompokan Tema Keluhan"). Hasil pada 301 ulasan negatif harus:
+#   Bug & Update Sistem 94 | Tiket & Pembayaran 80 | Tracking & Akurasi Bus 65 |
+#   Informasi Rute & Navigasi 25 | Layanan Operasional 19 | Lainnya 18
+# Bila kamus di notebook diubah, ubah juga di sini (dan sebaliknya).
 TEMA_KEYWORDS = {
     "Bug & Update Sistem": {
         "frasa": [
@@ -17,6 +22,7 @@ TEMA_KEYWORDS = {
             "server", "crash", "loading", "lag", "lambat", "login", "logout",
             "token", "otp", "gangguan", "maintenance", "down", "daftar",
             "register", "tidak bisa", "iklan", "pop up", "buffering",
+            "lemot",
         ],
     },
     "Tiket & Pembayaran": {
@@ -42,7 +48,7 @@ TEMA_KEYWORDS = {
             "gps", "tracking", "track", "akurat", "akurasi", "realtime",
             "estimasi", "jadwal", "kedatangan", "posisi", "lokasi",
             "deteksi", "terdeteksi", "terlacak", "sinkron", "goib",
-            "stuck", "kelacak",
+            "stuck", "kelacak", "terlambat", "lambat",
         ],
     },
     "Informasi Rute & Navigasi": {
@@ -85,10 +91,10 @@ PRIORITAS_TIEBREAK = [
     "Layanan Operasional",
 ]
 
-_PATTERN_CACHE: dict = {}
+_PATTERN_CACHE: Dict[str, "re.Pattern[str]"] = {}
 
 
-def _keyword_pattern(keyword: str) -> "re.Pattern":
+def _keyword_pattern(keyword: str) -> "re.Pattern[str]":
     if keyword not in _PATTERN_CACHE:
         _PATTERN_CACHE[keyword] = re.compile(r"\b" + re.escape(keyword) + r"\b")
     return _PATTERN_CACHE[keyword]
@@ -104,9 +110,30 @@ def _hitung_kecocokan(keywords: List[str], text: str) -> int:
     return sum(len(_keyword_pattern(k).findall(text)) for k in keywords)
 
 
+# Anotasi tipe: dengan return_detail=True fungsi mengembalikan 3 nilai (termasuk skor),
+# sedangkan anotasi lama hanya menyebut 2 nilai sehingga ditandai error oleh Pylance.
+# Overload di bawah menjaga pemanggil yang memakai 2 nilai (tema, kata_kunci) tetap valid.
+@overload
+def kategori_keluhan(
+    text: str, return_detail: Literal[False] = False
+) -> Tuple[str, List[str]]: ...
+
+
+@overload
+def kategori_keluhan(
+    text: str, return_detail: Literal[True]
+) -> Tuple[str, List[str], Dict[str, int]]: ...
+
+
+@overload
+def kategori_keluhan(
+    text: str, return_detail: bool
+) -> Union[Tuple[str, List[str]], Tuple[str, List[str], Dict[str, int]]]: ...
+
+
 def kategori_keluhan(
     text: str, return_detail: bool = False
-) -> Tuple[str, List[str]]:
+) -> Union[Tuple[str, List[str]], Tuple[str, List[str], Dict[str, int]]]:
     """Menentukan kategori keluhan berdasarkan keyword."""
     text_lower = str(text).lower()
 
