@@ -1,6 +1,6 @@
 # pyright: basic
 """
-pages/2_Dashboard_Monitoring.py
+pages/2_Dashboard Monitoring.py
 Dashboard Monitoring Ulasan Pengguna Aplikasi TJ + dokumentasi penelitian.
 """
 
@@ -33,7 +33,7 @@ from utils.ui import load_css, stat_card
 from utils.wordcloud_util import WORDCLOUD_TERSEDIA, buat_wordcloud_png, hitung_frekuensi_kata
 
 st.set_page_config(
-    page_title="Dashboard Monitoring -- TJ Sentiment Insight",
+    page_title="Tentang Proyek -- TJ Sentiment Insight",
     page_icon="\u2139\ufe0f",
     layout="wide",
 )
